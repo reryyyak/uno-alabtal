@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b22">
+  <meta name="description" content="العب أونو الأبطال مجانًا: طابق اللون أو الرقم وتغلّب على ثلاثة خصوم!">
+  <title>أونو الأبطال | تحدّي الألوان</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #100b22;
+      --panel: rgba(255,255,255,.07);
+      --line: rgba(255,255,255,.13);
+      --muted: #c4bfd4;
+      --red: #fb454f;
+      --blue: #34b9f4;
+      --green: #38ce85;
+      --yellow: #f5c842;
+      --wild: #c477ff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 18px;
+      color: #fff;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(101,52,170,.34), transparent 55%),
+        linear-gradient(145deg, #17102d, #090714 75%);
+    }
+    button { font: inherit; }
+    .app { width: min(1100px, 100%); margin: auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #f3a9ff, #76d9ff, #ffe16b);
+      color: transparent;
+      background-clip: text;
+    }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .status {
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .action-button {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 15px;
+      color: #fff;
+      background: linear-gradient(135deg, #853fe0, #3768d9);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, filter .15s;
+    }
+    .action-button:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .action-button:focus-visible, .playing-card:focus-visible, .color-choice:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .table {
+      min-height: min(690px, calc(100vh - 120px));
+      padding: clamp(14px, 3vw, 26px);
+      border: 1px solid rgba(192,139,255,.28);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+      box-shadow: inset 0 0 55px rgba(0,0,0,.25), 0 22px 60px rgba(0,0,0,.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    .opponents {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .opponent, .player-panel {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      text-align: center;
+      transition: border-color .2s, background .2s;
+    }
+    .opponent.active, .player-panel.active {
+      border-color: rgba(250,220,112,.8);
+      background: rgba(250,220,112,.09);
+      box-shadow: 0 0 22px rgba(250,220,112,.12);
+    }
+    .player-name { font-weight: 900; }
+    .card-count { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .back-cards { display: flex; justify-content: center; margin-top: 9px; }
+    .card-back {
+      width: 24px;
+      height: 34px;
+      margin-inline: -4px;
+      border: 2px solid white;
+      border-radius: 6px;
+      background: linear-gradient(145deg, #a23ce0, #263c9d);
+      box-shadow: 0 3px 8px #0005;
+      transform: rotate(var(--tilt));
+    }
+
+    .arena {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(18px, 7vw, 75px);
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .pile { text-align: center; }
+    .pile-label { margin-bottom: 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .pile-button {
+      width: 80px;
+      height: 116px;
+      border: 2px solid #ffffffb8;
+      border-radius: 15px;
+      color: #fff;
+      background: linear-gradient(145deg, #833bd1, #24388c);
+      box-shadow: 0 8px 22px #0006;
+      cursor: pointer;
+      font-size: 24px;
+      font-weight: 900;
+      transform: rotate(-5deg);
+    }
+    .pile-button:disabled { opacity: .48; cursor: not-allowed; }
+    .discard-slot { width: 88px; height: 124px; display: grid; place-items: center; }
+    .active-color {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .color-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot, #fff); }
+
+    .playing-card {
+      position: relative;
+      width: 72px;
+      height: 106px;
+      flex: 0 0 auto;
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 14px;
+      color: #fff;
+      background: var(--card-color, #7148cc);
+      box-shadow: 0 7px 14px #0005;
+      cursor: pointer;
+      font-size: 29px;
+      font-weight: 900;
+      transition: transform .16s, filter .16s;
+    }
+    .playing-card::before {
+      position: absolute;
+      inset: 9px 13px;
+      content: "";
+      border: 2px solid rgba(255,255,255,.8);
+      border-radius: 50%;
+      transform: rotate(-28deg);
+    }
+    .playing-card span { position: relative; z-index: 1; text-shadow: 0 2px 3px #0006; }
+    .playing-card:hover:not(:disabled) { transform: translateY(-9px) rotate(-2deg); filter: brightness(1.1); }
+    .playing-card:disabled { cursor: not-allowed; opacity: .42; filter: saturate(.55); }
+    .playing-card.top-card { width: 80px; height: 116px; cursor: default; }
+    .playing-card.top-card:hover { transform: none; }
+    .playing-card.wild-card {
+      background: conic-gradient(var(--red) 0 25%, var(--blue) 0 50%, var(--yellow) 0 75%, var(--green) 0);
+    }
+    .playing-card.wild-card::before { border-color: #fff; }
+
+    .player-area { text-align: center; }
+    .player-panel { display: inline-block; min-width: 180px; margin-bottom: 12px; }
+    .hand {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 116px;
+      padding: 5px 0;
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .hint { min-height: 22px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(5,3,13,.75);
+      backdrop-filter: blur(7px);
+    }
+    .overlay[hidden] { display: none; }
+    .dialog {
+      width: min(390px, 100%);
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #1b1530;
+      box-shadow: 0 18px 60px #0008;
+      text-align: center;
+    }
+    .dialog h2 { margin: 0 0 8px; }
+    .dialog p { color: var(--muted); }
+    .color-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 18px; }
+    .color-choice {
+      min-height: 52px;
+      border: 0;
+      border-radius: 13px;
+      color: #15111c;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .color-choice[data-color="red"] { background: var(--red); }
+    .color-choice[data-color="blue"] { background: var(--blue); }
+    .color-choice[data-color="green"] { background: var(--green); }
+    .color-choice[data-color="yellow"] { background: var(--yellow); }
+
+    #effects {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    @keyframes shake {
+      25% { transform: translate(4px, -3px); }
+      50% { transform: translate(-4px, 3px); }
+      75% { transform: translate(3px, 2px); }
+    }
+    .shake { animation: shake .28s ease; }
+
+    @media (max-width: 620px) {
+      body { padding: 12px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { width: 100%; justify-content: space-between; }
+      .table { min-height: calc(100vh - 145px); border-radius: 21px; }
+      .opponents { gap: 7px; }
+      .opponent { padding: 9px 5px; }
+      .playing-card { width: 58px; height: 88px; border-radius: 11px; font-size: 24px; }
+      .playing-card::before { inset: 8px 10px; }
+      .playing-card.top-card { width: 72px; height: 106px; }
+      .pile-button { width: 70px; height: 104px; }
+      .hand { gap: 5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="effects" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>أونو الأبطال</h1>
+        <p class="subtitle">طابق اللون أو الرقم، وكن أول من يتخلّص من أوراقه!</p>
+      </div>
+      <div class="top-actions">
+        <div class="status" id="status" role="status" aria-live="polite">جاري تجهيز الطاولة...</div>
+        <button class="action-button" id="restart" type="button">لعبة جديدة</button>
+      </div>
+    </header>
+
+    <section class="table" id="table" aria-label="طاولة لعبة أونو">
+      <div class="opponents" id="opponents"></div>
+
+      <div class="arena">
+        <div class="pile">
+          <div class="pile-label">اسحب ورقة</div>
+          <button class="pile-button" id="draw" type="button" aria-label="اسحب ورقة">أونو</button>
+        </div>
+        <div class="pile">
+          <div class="pile-label">الورقة الحالية</div>
+          <div class="discard-slot" id="discard"></div>
+          <div class="active-color" id="active-color"></div>
+        </div>
+      </div>
+
+      <div class="player-area">
+        <div class="player-panel" id="player-panel">
+          <div class="player-name">أنت</div>
+          <div class="card-count" id="player-count"></div>
+        </div>
+        <div class="hand" id="hand" aria-label="أوراقك"></div>
+        <div class="controls">
+          <button class="action-button" id="pass" type="button" hidden>إنهاء دوري</button>
+        </div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="color-dialog" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="color-title">
+      <h2 id="color-title">اختر اللون</h2>
+      <p>حدّد اللون الذي يجب على اللاعب التالي مطابقته.</p>
+      <div class="color-options">
+        <button class="color-choice" data-color="red">أحمر</button>
+        <button class="color-choice" data-color="blue">أزرق</button>
+        <button class="color-choice" data-color="green">أخضر</button>
+        <button class="color-choice" data-color="yellow">أصفر</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const COLORS = ["red", "blue", "green", "yellow"];
+    const COLOR_NAMES = { red: "الأحمر", blue: "الأزرق", green: "الأخضر", yellow: "الأصفر" };
+    const COLOR_VALUES = { red: "#fb454f", blue: "#34b9f4", green: "#38ce85", yellow: "#f5c842" };
+    const LABELS = { skip: "⊘", reverse: "↻", draw2: "+2", wild: "✦", wild4: "+4" };
+    const NAMES = ["أنت", "ليان", "سامي", "نور"];
+    const $ = (id) => document.getElementById(id);
+
+    let deck, discard, players, current, direction, activeColor;
+    let gameOver = false;
+    let drawnCardId = null;
+    let pendingWildIndex = null;
+    let cpuTimer = null;
+    let nextId = 0;
+
+    function makeCard(color, value) { return { id: nextId++, color, value }; }
+
+    function createDeck() {
+      const cards = [];
+      for (const color of COLORS) {
+        cards.push(makeCard(color, "0"));
+        for (let n = 1; n <= 9; n++) {
+          cards.push(makeCard(color, String(n)), makeCard(color, String(n)));
+        }
+        for (const action of ["skip", "reverse", "draw2"]) {
+          cards.push(makeCard(color, action), makeCard(color, action));
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        cards.push(makeCard(null, "wild"), makeCard(null, "wild4"));
+      }
+      return cards;
+    }
+
+    function shuffle(cards) {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      return cards;
+    }
+
+    function drawFromDeck() {
+      if (!deck.length && discard.length > 1) {
+        const top = discard.pop();
+        deck = shuffle(discard);
+        discard = [top];
+      }
+      return deck.pop() || makeCard(COLORS[Math.floor(Math.random() * 4)], String(Math.ceil(Math.random() * 9)));
+    }
+
+    function startGame() {
+      clearTimeout(cpuTimer);
+      nextId = 0;
+      deck = shuffle(createDeck());
+      discard = [];
+      players = NAMES.map((name) => ({ name, hand: [] }));
+      current = 0;
+      direction = 1;
+      activeColor = null;
+      gameOver = false;
+      drawnCardId = null;
+      pendingWildIndex = null;
+      $("color-dialog").hidden = true;
+
+      for (let i = 0; i < 7; i++) {
+        for (const player of players) player.hand.push(drawFromDeck());
+      }
+
+      let opening;
+      do { opening = drawFromDeck(); } while (opening.value === "wild" || opening.value === "wild4" || isAction(opening));
+      discard.push(opening);
+      activeColor = opening.color;
+      render();
+    }
+
+    function isAction(card) { return ["skip", "reverse", "draw2"].includes(card.value); }
+
+    function isPlayable(card, playerIndex = 0) {
+      if (card.value === "wild") return true;
+      if (card.value === "wild4") {
+        return !players[playerIndex].hand.some((held) => held.color && held.color === activeColor);
+      }
+      const top = discard[discard.length - 1];
+      return card.color === activeColor || card.value === top.value;
+    }
+
+    function render() {
+      const top = discard[discard.length - 1];
+      $("discard").replaceChildren(createCardElement(top, true));
+      $("active-color").innerHTML =
+        `<span class="color-dot" style="--dot:${COLOR_VALUES[activeColor]}"></span>اللون: ${COLOR_NAMES[activeColor]}`;
+
+      $("opponents").replaceChildren();
+      for (let i = 1; i < players.length; i++) {
+        const panel = document.createElement("div");
+        panel.className = `opponent${current === i && !gameOver ? " active" : ""}`;
+        const name = document.createElement("div");
+        name.className = "player-name";
+        name.textContent = players[i].name;
+        const count = document.createElement("div");
+        count.className = "card-count";
+        count.textContent = `${players[i].hand.length} أوراق`;
+        const backs = document.createElement("div");
+        backs.className = "back-cards";
+        for (let n = 0; n < Math.min(players[i].hand.length, 7); n++) {
+          const back = document.createElement("span");
+          back.className = "card-back";
+          back.style.setProperty("--tilt", `${(n - 3) * 4}deg`);
+          backs.append(back);
+        }
+        panel.append(name, count, backs);
+        $("opponents").append(panel);
+      }
+
+      $("player-panel").classList.toggle("active", current === 0 && !gameOver);
+      $("player-count").textContent = `${players[0].hand.length} أوراق`;
+
+      const isHumanTurn = current === 0 && !gameOver;
+      const hand = $("hand");
+      hand.replaceChildren();
+      players[0].hand.forEach((card, index) => {
+        const playable = isHumanTurn && isPlayable(card, 0) &&
+          (drawnCardId === null || card.id === drawnCardId);
+        const element = createCardElement(card, false);
+        element.disabled = !playable;
+        element.setAttribute("aria-label", `${card.color ? COLOR_NAMES[card.color] : "بري"} ${LABELS[card.value] || card.value}`);
+        element.addEventListener("click", () => humanPlay(index));
+        hand.append(element);
+      });
+
+      $("draw").disabled = !isHumanTurn || drawnCardId !== null;
+      $("pass").hidden = !isHumanTurn || drawnCardId === null;
+      $("status").textContent = gameOver
+        ? `${players[current].name} فاز بالجولة!`
+        : current === 0 ? "دورك الآن" : `دور ${players[current].name}`;
+
+      $("hint").textContent = gameOver
+        ? "ابدأ لعبة جديدة لتحدٍ آخر."
+        : current !== 0 ? "الخصم يفكر..." : drawnCardId !== null
+          ? "يمكنك لعب الورقة المسحوبة أو إنهاء دورك."
+          : "العب ورقة مطابقة أو اسحب ورقة.";
+    }
+
+    function createCardElement(card, top = false) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `playing-card${top ? " top-card" : ""}${card.color ? "" : " wild-card"}`;
+      if (card.color) button.style.setProperty("--card-color", COLOR_VALUES[card.color]);
+      const label = document.createElement("span");
+      label.textContent = LABELS[card.value] || card.value;
+      button.append(label);
+      if (top) button.disabled = true;
+      return button;
+    }
+
+    function humanPlay(index) {
+      if (current !== 0 || gameOver) return;
+      const card = players[0].hand[index];
+      if (!card || !isPlayable(card, 0) ||
+          (drawnCardId !== null && card.id !== drawnCardId)) return;
+      if (card.value === "wild" || card.value === "wild4") {
+        pendingWildIndex = index;
+        $("color-dialog").hidden = false;
+        $("color-dialog").querySelector("button").focus();
+        return;
+      }
+      playCard(0, index, card.color);
+    }
+
+    document.querySelectorAll(".color-choice").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (pendingWildIndex === null) return;
+        const color = button.dataset.color;
+        const index = pendingWildIndex;
+        pendingWildIndex = null;
+        $("color-dialog").hidden = true;
+        playCard(0, index, color);
+      });
+    });
+
+    function playCard(playerIndex, handIndex, chosenColor) {
+      const player = players[playerIndex];
+      const [card] = player.hand.splice(handIndex, 1);
+      discard.push(card);
+      activeColor = chosenColor || card.color;
+      drawnCardId = null;
+
+      if (player.hand.length === 0) {
+        gameOver = true;
+        current = playerIndex;
+        render();
+        celebrate();
+        return;
+      }
+
+      let skip = false;
+      const next = (playerIndex + direction + players.length) % players.length;
+
+      if (card.value === "reverse") {
+        direction *= -1;
+        if (players.length === 2) skip = true;
+        celebrate(false);
+      } else if (card.value === "skip") {
+        skip = true;
+        celebrate(false);
+      } else if (card.value === "draw2" || card.value === "wild4") {
+        const amount = card.value === "draw2" ? 2 : 4;
+        for (let i = 0; i < amount; i++) players[next].hand.push(drawFromDeck());
+        skip = true;
+        celebrate(false);
+      }
+
+      current = (playerIndex + direction + players.length) % players.length;
+      if (skip) current = (current + direction + players.length) % players.length;
+      render();
+      scheduleCpu();
+    }
+
+    $("draw").addEventListener("click", () => {
+      if (current !== 0 || gameOver || drawnCardId !== null) return;
+      const card = drawFromDeck();
+      players[0].hand.push(card);
+      drawnCardId = card.id;
+      render();
+      if (!isPlayable(card, 0)) {
+        $("hint").textContent = "لا يمكن لعب هذه الورقة؛ أنهِ دورك.";
+      }
+    });
+
+    $("pass").addEventListener("click", () => {
+      if (current !== 0 || drawnCardId === null || gameOver) return;
+      drawnCardId = null;
+      current = (current + direction + players.length) % players.length;
+      render();
+      scheduleCpu();
+    });
+
+    function scheduleCpu() {
+      clearTimeout(cpuTimer);
+      if (gameOver || current === 0) return;
+      cpuTimer = setTimeout(cpuTurn, 700);
+    }
+
+    function cpuTurn() {
+      if (gameOver || current === 0) return;
+      const player = players[current];
+      const options = player.hand
+        .map((card, index) => ({ card, index }))
+        .filter(({ card }) => isPlayable(card, current));
+
+      if (!options.length) {
+        const card = drawFromDeck();
+        player.hand.push(card);
+        if (!isPlayable(card, current)) {
+          current = (current + direction + players.length) % players.length;
+          render();
+          scheduleCpu();
+          return;
+        }
+        options.push({ card, index: player.hand.length - 1 });
+      }
+
+      options.sort((a, b) => cpuCardScore(b.card, player.hand) - cpuCardScore(a.card, player.hand));
+      const { card, index } = options[0];
+      let color = card.color;
+      if (!color) {
+        const counts = Object.fromEntries(COLORS.map((item) => [item, 0]));
+        player.hand.forEach((held, i) => {
+          if (i !== index && held.color) counts[held.color]++;
+        });
+        color = [...COLORS].sort((a, b) => counts[b] - counts[a])[0];
+      }
+      playCard(current, index, color);
+    }
+
+    function cpuCardScore(card, hand) {
+      const sameColor = hand.filter((held) => held.color === card.color).length;
+      return (card.value === "wild4" ? 3 : card.value === "wild" ? 2 : 0) +
+        (isAction(card) ? 2 : 0) + sameColor;
+    }
+
+    function celebrate(win = true) {
+      if (win) {
+        $("table").classList.remove("shake");
+        void $("table").offsetWidth;
+        $("table").classList.add("shake");
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const canvas = $("effects");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const pieces = Array.from({ length: win ? 90 : 28 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: -20 - Math.random() * 100,
+        speed: 2 + Math.random() * 4,
+        size: 3 + Math.random() * 6,
+        color: Object.values(COLOR_VALUES)[Math.floor(Math.random() * 4)]
+      }));
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        pieces.forEach((piece) => {
+          piece.y += piece.speed;
+          ctx.fillStyle = piece.color;
+          ctx.fillRect(piece.x, piece.y, piece.size, piece.size * 1.5);
+        });
+        if (++frame < 75) requestAnimationFrame(animate);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    $("restart").addEventListener("click", startGame);
+    window.addEventListener("resize", () => {
+      $("effects").width = window.innerWidth * devicePixelRatio;
+      $("effects").height = window.innerHeight * devicePixelRatio;
+    });
+    startGame();
+  </script>
+</body>
+</html>
