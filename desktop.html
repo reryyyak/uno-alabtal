@@ -261,6 +261,32 @@
     }
     .start-screen[hidden] { display: none; }
     .start-screen:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+    .drift-car {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      z-index: 11;
+      display: none;
+      width: min(460px, 94vw);
+      pointer-events: none;
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,.7));
+      transform: translate(-120vw, -50%);
+    }
+    .drift-car.running {
+      display: block;
+      animation: car-drift 2.8s cubic-bezier(.2,.72,.28,1) both;
+    }
+    @keyframes car-drift {
+      0% { opacity: 0; transform: translate(-120vw, -50%) rotate(0); }
+      12% { opacity: 1; }
+      38% { transform: translate(18vw, -50%) rotate(0); }
+      52% { transform: translate(20vw, -54%) rotate(-8deg) skewX(-10deg); }
+      64% { transform: translate(38vw, -48%) rotate(4deg) skewX(5deg); }
+      100% { opacity: 0; transform: translate(140vw, -50%) rotate(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .drift-car.running { animation: none; }
+    }
     .dialog {
       width: min(390px, 100%);
       padding: 24px;
@@ -390,6 +416,35 @@
     </svg>
     <span>انقر لبدء المباراة</span>
   </button>
+  <div class="drift-car" id="drift-car" aria-hidden="true">
+    <svg viewBox="0 0 460 190" role="presentation">
+      <defs>
+        <linearGradient id="car-paint" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#f8fbff"/>
+          <stop offset=".48" stop-color="#b8c5d6"/>
+          <stop offset="1" stop-color="#39485d"/>
+        </linearGradient>
+        <filter id="smoke-blur"><feGaussianBlur stdDeviation="7"/></filter>
+      </defs>
+      <g fill="#cbd5e1" opacity=".55" filter="url(#smoke-blur)">
+        <circle cx="48" cy="145" r="20"/><circle cx="25" cy="130" r="14"/><circle cx="66" cy="125" r="16"/>
+      </g>
+      <path d="M92 120 121 83q13-19 42-25l73-13q27-5 47 12l42 34 71 11q20 3 28 20l5 22H72l4-16q2-6 16-8Z" fill="url(#car-paint)" stroke="#101827" stroke-width="5"/>
+      <path d="m166 67 70-12q21-4 36 10l26 26H143l12-16q4-6 11-8Z" fill="#15243a" stroke="#71839a" stroke-width="4"/>
+      <path d="m243 57 29-5q17-2 30 10l28 29h-46Z" fill="#15243a" stroke="#71839a" stroke-width="4"/>
+      <path d="m88 115 56-3m205 4 43 7" fill="none" stroke="#edf6ff" stroke-width="7" stroke-linecap="round"/>
+      <path d="m106 130 23 0m233 0 28 0" fill="none" stroke="#f43f5e" stroke-width="7"/>
+      <path d="M192 100h20v7h-20zm24 0h20v7h-20z" fill="#1d5ca8"/>
+      <text x="216" y="106" fill="#f3f6fb" font-size="9" font-family="Arial,sans-serif" font-weight="900">M COMPETITION</text>
+      <g fill="#111827" stroke="#9eabbc" stroke-width="5">
+        <circle cx="145" cy="143" r="27"/><circle cx="344" cy="143" r="27"/>
+      </g>
+      <g fill="#cbd5e1">
+        <circle cx="145" cy="143" r="11"/><circle cx="344" cy="143" r="11"/>
+      </g>
+      <path d="m394 119 27 4-5 13h-22m-323-9 24-3-4 15H69" fill="#fff4b8"/>
+    </svg>
+  </div>
 
   <main class="app">
     <header class="topbar">
@@ -825,6 +880,16 @@
     $("restart").addEventListener("click", startGame);
     $("start-screen").addEventListener("click", (event) => {
       event.currentTarget.hidden = true;
+      const car = $("drift-car");
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        startGame();
+      } else {
+        car.classList.add("running");
+      }
+    });
+    $("drift-car").addEventListener("animationend", (event) => {
+      if (event.animationName !== "car-drift") return;
+      event.currentTarget.classList.remove("running");
       startGame();
     });
     document.body.style.setProperty("--janna-background", `url("${IMAGE_JANNA}")`);
