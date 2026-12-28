@@ -285,7 +285,7 @@
       100% { opacity: 0; transform: translate(140vw, -50%) rotate(0); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .drift-car.running { animation: none; }
+      .drift-car.running { animation-duration: 1.6s !important; }
     }
     .dialog {
       width: min(390px, 100%);
@@ -880,12 +880,7 @@
     $("restart").addEventListener("click", startGame);
     $("start-screen").addEventListener("click", (event) => {
       event.currentTarget.hidden = true;
-      const car = $("drift-car");
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        startGame();
-      } else {
-        car.classList.add("running");
-      }
+      $("drift-car").classList.add("running");
     });
     $("drift-car").addEventListener("animationend", (event) => {
       if (event.animationName !== "car-drift") return;
